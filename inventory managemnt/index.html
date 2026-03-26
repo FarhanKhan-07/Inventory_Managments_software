@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZK Mobile Inventory - Pro</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4338ca">
+
+    <!-- TAILWIND CSS (LOCAL) -->
+    <script src="libs/tailwind.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        }
+    </script>
+
+    <!-- OFFLINE FALLBACKS & GATING -->
+    <style>
+        /* Targeted Gating: Only hide these specific screens by default */
+        #auth-screen.hidden,
+        #app-screen.hidden {
+            display: none !important;
+        }
+    </style>
+
+    <link rel="stylesheet" href="tailwind.min.css">
+    <link rel="stylesheet" href="style.css?v=5.0">
+
+    <!-- LIBRARIES (LOCAL) -->
+    <script src="libs/html5-qrcode.min.js"></script>
+    <script src="libs/chart.min.js"></script>
+    <script src="libs/jsbarcode.min.js"></script>
+
+    <!-- FIREBASE (LOCAL) -->
+    <script src="libs/firebase-app-compat.js"></script>
+    <script src="libs/firebase-firestore-compat.js"></script>
+    <script src="libs/firebase-auth-compat.js"></script>
+</head>
+
+<body
+    class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-sans transition-colors duration-300 select-none">
+
+    <!-- ========================== -->
+    <!-- 1. LOGIN SCREEN (DEFAULT)  -->
+    <!-- ========================== -->
+    <div id="auth-screen"
+        class="hidden min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-indigo-50 via-white to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950">
+        <div
+            class="bg-white/80 dark:bg-slate-800/80 backdrop-blur-2xl p-10 rounded-[2.5rem] shadow-[0_32px_64px_-15px_rgba(0,0,0,0.1)] dark:shadow-[0_32px_64px_-15px_rgba(0,0,0,0.3)] border border-white dark:border-slate-700 w-full max-w-sm text-center">
+            <div class="mb-8 transform transition-transform hover:scale-110 duration-500">
+                <img src="Zeeshan Khan Brother-logo-transparent.png" alt="Logo"
+                    class="logo-login mx-auto drop-shadow-2xl">
+            </div>
+            <h1 class="text-3xl font-black text-slate-900 dark:text-white mb-1 tracking-tight">Welcome Back</h1>
+            <p class="text-indigo-600 dark:text-indigo-400 text-[10px] font-black uppercase tracking-[0.2em] mb-10">
+                ZK Mobile Inventory Pro
+            </p>
+
+            <div class="space-y-4">
+                <input type="email" id="login-email" placeholder="Email Address"
+                    class="w-full bg-slate-50 dark:bg-slate-700 dark:text-white border-none p-4 rounded-xl font-bold outline-none ring-2 ring-transparent focus:ring-indigo-500 transition">
+                <input type="password" id="login-pass" placeholder="Password"
+                    class="w-full bg-slate-50 dark:bg-slate-700 dark:text-white border-none p-4 rounded-xl font-bold outline-none ring-2 ring-transparent focus:ring-indigo-500 transition">
+            </div>
+
+            <button onclick="loginUser()"
+                class="w-full bg-indigo-600 text-white mt-10 py-4 rounded-2xl font-black shadow-xl shadow-indigo-200 dark:shadow-indigo-900/20 hover:bg-indigo-700 hover:scale-[1.02] active:scale-95 transition-all duration-300 flex items-center justify-center gap-2">
+                <span>SIGN IN</span>
+                <span class="text-lg">→</span>
+            </button>
+            <p onclick="registerUser()"
+                class="mt-6 text-xs text-slate-400 font-bold cursor-pointer hover:text-indigo-500">
+                REGISTER NEW ACCOUNT</p>
+        </div>
+    </div>
+
+    <!-- ========================== -->
+    <!-- 2. MAIN APP (HIDDEN)       -->
+    <!-- ========================== -->
+    <div id="app-screen" class="hidden min-h-screen pb-24 relative">
+
+        <nav
+            class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border-b border-white/20 dark:border-slate-800/50 sticky top-0 z-50 no-print">
+            <div class="container mx-auto px-4 md:px-6 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <img src="Zeeshan Khan Brother-logo-transparent.png" alt="Logo" class="logo-nav">
+                    <span class="font-black text-slate-800 dark:text-white tracking-tight uppercase text-xs">Zeeshan
+                        Khan & Brother</span>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <!-- NAVIGATION TABS -->
+                    <div class="hidden md:flex bg-slate-100 dark:bg-slate-700 rounded-lg p-1 gap-1">
+                        <button onclick="switchTab('inventory')" id="btn-inventory"
+                            class="tab-btn px-4 py-1.5 rounded-md text-sm font-bold text-slate-500 dark:text-slate-400 transition-all hover:text-indigo-600 dark:hover:text-white">Stock</button>
+                        <button onclick="switchTab('pos')" id="btn-pos"
+                            class="tab-btn px-4 py-1.5 rounded-md text-sm font-bold text-slate-500 dark:text-slate-400 transition-all hover:text-indigo-600 dark:hover:text-white">Sell</button>
+                        <button onclick="switchTab('used-entries')" id="btn-used-entries"
+                            class="tab-btn px-4 py-1.5 rounded-md text-sm font-bold text-slate-500 dark:text-slate-400 transition-all hover:text-indigo-600 dark:hover:text-white">Used
+                            Mobile</button>
+                        <button onclick="switchTab('repair-section')" id="btn-repair-section"
+                            class="tab-btn px-4 py-1.5 rounded-md text-sm font-bold text-slate-500 dark:text-slate-400 transition-all hover:text-indigo-600 dark:hover:text-white">Repair</button>
+                        <button onclick="switchTab('expenses-tab')" id="btn-expenses-tab"
+                            class="tab-btn px-4 py-1.5 rounded-md text-sm font-bold text-slate-500 dark:text-slate-400 transition-all hover:text-indigo-600 dark:hover:text-white">Expenses</button>
+                        <button onclick="switchTab('dashboard')" id="btn-dashboard"
+                            class="tab-btn px-4 py-1.5 rounded-md text-sm font-bold text-slate-500 dark:text-slate-400 transition-all hover:text-indigo-600 dark:hover:text-white">Reports</button>
+                    </div>
+
+                    <!-- GLOBAL SEARCH (NEW) -->
+                    <div class="relative hidden lg:block group">
+                        <input type="text" id="global-search" onkeyup="GlobalSearch.handleInput(this.value)"
+                            placeholder="Find anything..."
+                            class="bg-slate-100 dark:bg-slate-700/50 dark:text-white border-2 border-transparent p-2 pl-9 rounded-full text-xs font-bold outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-500 transition-all w-64 group-hover:w-80">
+                        <span class="absolute left-3 top-2.5 text-slate-400">🔍</span>
+
+                        <!-- Search Results Dropdown -->
+                        <div id="global-search-results"
+                            class="hidden absolute top-full mt-2 left-0 right-0 bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 max-h-[400px] overflow-y-auto z-[200]">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- THEME TOGGLE -->
+                    <button onclick="UIManager.toggleTheme()"
+                        class="p-2 bg-slate-100 dark:bg-slate-700 rounded-full text-slate-600 dark:text-yellow-400 hover:bg-slate-200 dark:hover:bg-slate-600 transition">
+                        <span id="theme-icon">🌙</span>
+                    </button>
+
+                    <!-- LOGOUT -->
+                    <button onclick="logoutUser()"
+                        class="text-xs font-bold text-slate-400 hover:text-rose-500 transition">LOGOUT</button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container mx-auto px-6 md:px-12 lg:px-16 py-4 md:py-8 mb-20">
+
+            <!-- INVENTORY TAB -->
+            <div id="inventory" class="tab-content active h-[calc(100vh-100px)] overflow-y-auto pb-32">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 no-print">
+                    <h2 class="text-2xl font-bold text-slate-800 dark:text-white">Stock Management</h2>
+                    <div class="flex gap-2 w-full md:w-auto">
+                        <select id="inv-filter-category" onchange="renderInventory()"
+                            class="border px-4 py-2 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+                            <option value="">All Categories</option>
+                        </select>
+                        <input type="text" id="inv-search" onkeyup="renderInventory()" placeholder="Find item..."
+                            class="border px-4 py-2 rounded-lg w-full outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+                        <button onclick="InventoryManager.exportInventory()"
+                            class="bg-emerald-600 text-white px-4 py-2 rounded-lg font-bold shadow-lg hover:bg-emerald-700 whitespace-nowrap">📥
+                            Export</button>
+                        <button onclick="openModal('product-modal')"
+                            class="bg-indigo-600 text-white px-6 py-2 rounded-lg font-bold shadow-lg hover:bg-indigo-700 whitespace-nowrap">+
+                            Add</button>
+                    </div>
+                </div>
+                <div
+                    class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+                    <table class="w-full text-left responsive-table">
+                        <thead
+                            class="bg-slate-50 dark:bg-slate-700/50 text-slate-400 dark:text-slate-400 uppercase text-[10px] font-black border-b dark:border-slate-700">
+                            <tr>
+                                <th class="p-4">Product Details</th>
+                                <th class="p-4">Price</th>
+                                <th class="p-4 text-center">Stock</th>
+                                <th class="p-4 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-list" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- POS TAB -->
+            <div id="pos" class="tab-content h-[calc(100vh-100px)] overflow-y-auto pb-32">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- LEFT COLUMN: SCANNER & SEARCH -->
+                    <div class="lg:col-span-8 space-y-4">
+                        <!-- SCANNER SECTION -->
+                        <div
+                            class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                            <div id="reader" class="rounded-xl overflow-hidden mb-4 bg-slate-100 dark:bg-slate-900">
+                            </div>
+                            <div class="flex gap-3">
+                                <button onclick="startScanner()"
+                                    class="bg-emerald-500 text-white px-6 py-3 rounded-xl font-bold transition whitespace-nowrap">Scan</button>
+                                <input type="text" id="pos-search" onkeyup="POSManager.search()"
+                                    placeholder="Search Item (Name, Barcode, or Used IMEI)..."
+                                    class="flex-1 bg-slate-50 dark:bg-slate-700/50 dark:text-white border-none p-3 rounded-xl text-lg font-bold outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm">
+                            </div>
+                        </div>
+
+                        <!-- SEARCH RESULTS GRID -->
+                        <div id="search-results" class="grid grid-cols-2 md:grid-cols-3 gap-4"></div>
+                    </div>
+
+                    <!-- RIGHT COLUMN: CART -->
+                    <div class="lg:col-span-4">
+                        <div
+                            class="bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-xl border border-slate-100 dark:border-slate-700 flex flex-col h-[75vh] sticky top-24">
+                            <div
+                                class="flex justify-between items-center mb-4 border-b border-dashed dark:border-slate-700 pb-4">
+                                <h2 class="text-xl font-black text-slate-800 dark:text-white">Current Sale</h2>
+                                <div class="flex items-center gap-2">
+                                    <input type="checkbox" id="show-cost-toggle"
+                                        onchange="POSManager.toggleCostDisplay(this.checked)"
+                                        class="w-4 h-4 text-indigo-600 rounded cursor-pointer">
+                                    <label for="show-cost-toggle"
+                                        class="text-xs font-bold text-slate-400 select-none cursor-pointer">Show
+                                        Cost</label>
+                                </div>
+                            </div>
+
+                            <div id="cart-items" class="flex-1 overflow-y-auto space-y-2 pr-2 mb-4">
+                                <p class="text-center text-slate-400 mt-10">Cart is empty</p>
+                            </div>
+
+                            <div class="mt-auto pt-4 border-t-2 border-slate-100 dark:border-slate-700">
+                                <div class="flex justify-between items-end mb-4">
+                                    <span class="text-sm font-bold text-slate-400 uppercase">Total</span>
+                                    <span class="text-4xl font-black text-indigo-600 dark:text-indigo-400"
+                                        id="cart-total">0</span>
+                                </div>
+                                <button onclick="POSManager.checkout()"
+                                    class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-4 rounded-xl font-black text-lg shadow-lg shadow-indigo-200 dark:shadow-none transition transform active:scale-95">
+                                    COMPLETE SALE
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="used-entries" class="tab-content h-[calc(100vh-100px)] overflow-y-auto pb-32">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 no-print">
+                    <h2 class="text-2xl font-bold text-slate-800 dark:text-white">Used Device Inventory
+                    </h2>
+                    <div class="flex gap-2 w-full md:w-auto">
+                        <input type="text" id="used-search" onkeyup="renderUsedDevices()"
+                            placeholder="Search IMEI or Model..."
+                            class="border px-4 py-2 rounded-lg w-full outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+                        <button onclick="UsedDeviceManager.exportUsedDevices()"
+                            class="bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-lg font-bold border border-slate-200 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-600 transition">
+                            📥 Export CSV
+                        </button>
+                        <button onclick="openModal('buy-device-modal')"
+                            class="bg-indigo-600 text-white px-6 py-2 rounded-lg font-bold shadow-lg hover:bg-indigo-700 whitespace-nowrap">+
+                            Buy Device</button>
+                    </div>
+                </div>
+
+                <div
+                    class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+                    <table class="w-full text-left responsive-table">
+                        <thead
+                            class="bg-slate-50 dark:bg-slate-700/50 text-slate-400 dark:text-slate-400 uppercase text-[10px] font-black border-b dark:border-slate-700">
+                            <tr>
+                                <th class="p-4">Device Details</th>
+                                <th class="p-4">Condition</th>
+                                <th class="p-4">Source (Customer)</th>
+                                <th class="p-4">Price</th>
+                                <th class="p-4 text-center">Status</th>
+                                <th class="p-4 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="used-device-list" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                    </table>
+                </div>
+            </div>
+
+
+            <!-- ========================== -->
+            <!-- 5. REPAIR SECTION          -->
+            <!-- ========================== -->
+            <div id="repair-section" class="tab-content h-[calc(100vh-100px)] overflow-y-auto pb-32">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 no-print">
+                    <h2 class="text-2xl font-bold text-slate-800 dark:text-white">Repair Service</h2>
+                    <div class="flex gap-2 w-full md:w-auto">
+                        <input type="text" id="repair-search" onkeyup="RepairManager.render()"
+                            placeholder="Search Ticket (Name, Phone, Model)..."
+                            class="border px-4 py-2 rounded-lg w-full outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+                        <button onclick="RepairManager.exportRepairs()"
+                            class="bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-lg font-bold border border-slate-200 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-600 transition">
+                            📥 Export CSV
+                        </button>
+                        <button onclick="window.openModal('repair-modal')"
+                            class="bg-indigo-600 text-white px-6 py-2 rounded-lg font-bold shadow-lg shadow-indigo-200 dark:shadow-none hover:bg-indigo-700 transition whitespace-nowrap">
+                            + New Ticket
+                        </button>
+                    </div>
+                </div>
+
+                <!-- REPAIR METRICS BAR -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 no-print">
+                    <div
+                        class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                        <p class="text-slate-400 text-[10px] font-bold uppercase mb-1">Pending Repairs</p>
+                        <h3 id="stat-repair-pending" class="text-2xl font-black text-amber-500">0</h3>
+                    </div>
+                    <div
+                        class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                        <p class="text-slate-400 text-[10px] font-bold uppercase mb-1">Fixed / Ready</p>
+                        <h3 id="stat-repair-ready" class="text-2xl font-black text-indigo-600 dark:text-indigo-400">0
+                        </h3>
+                    </div>
+                    <div
+                        class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                        <p class="text-slate-400 text-[10px] font-bold uppercase mb-1">Delivered (Today)</p>
+                        <h3 id="stat-repair-delivered" class="text-2xl font-black text-emerald-600">0</h3>
+                    </div>
+                </div>
+
+                <div
+                    class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+                    <table class="w-full text-left responsive-table">
+                        <thead
+                            class="bg-slate-50 dark:bg-slate-700/50 text-slate-400 dark:text-slate-400 uppercase text-[10px] font-black border-b dark:border-slate-700">
+                            <tr>
+                                <th class="p-4">Customer</th>
+                                <th class="p-4">Device Info</th>
+                                <th class="p-4">Dates</th>
+                                <th class="p-4">Cost</th>
+                                <th class="p-4 text-center">Status</th>
+                                <th class="p-4 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="repair-list" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- EXPENSES TAB (NEW) -->
+            <div id="expenses-tab" class="tab-content h-[calc(100vh-100px)] overflow-y-auto pb-32">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 no-print">
+                    <h2 class="text-2xl font-bold text-slate-800 dark:text-white">Expense Tracking</h2>
+                    <div class="flex gap-2 w-full md:w-auto">
+                        <button onclick="window.openModal('expense-modal')"
+                            class="bg-indigo-600 text-white px-6 py-2 rounded-lg font-bold shadow-lg hover:bg-indigo-700 transition whitespace-nowrap">
+                            + Add Expense
+                        </button>
+                    </div>
+                </div>
+                <div
+                    class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+                    <table class="w-full text-left responsive-table">
+                        <thead
+                            class="bg-slate-50 dark:bg-slate-700/50 text-slate-400 uppercase text-[10px] font-black border-b dark:border-slate-700">
+                            <tr>
+                                <th class="p-4">Date</th>
+                                <th class="p-4">Category</th>
+                                <th class="p-4">Note / Description</th>
+                                <th class="p-4">Amount</th>
+                                <th class="p-4 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expense-list" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- DASHBOARD TAB (RESTORED) -->
+            <div id="dashboard" class="tab-content h-[calc(100vh-100px)] overflow-y-auto pb-32">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 no-print">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800 dark:text-white">Dashboard</h2>
+                        <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Business Overview</p>
+                    </div>
+                    <div
+                        class="flex gap-2 items-center bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                        <select id="report-period" onchange="window.onPeriodChange()"
+                            class="bg-transparent text-xs font-bold text-slate-600 dark:text-slate-300 outline-none p-2 cursor-pointer">
+                            <option value="7days">Last 7 Days</option>
+                            <option value="month">This Month</option>
+                            <option value="year">This Year</option>
+                            <option value="custom">Custom Range</option>
+                        </select>
+                        <input type="date" id="report-from"
+                            class="hidden bg-slate-50 dark:bg-slate-700 p-1 rounded border-0 text-xs">
+                        <input type="date" id="report-to"
+                            class="hidden bg-slate-50 dark:bg-slate-700 p-1 rounded border-0 text-xs">
+                        <button onclick="window.generateReport()"
+                            class="bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-indigo-700 transition">GO</button>
+                        <button onclick="DashboardManager.exportReport()"
+                            class="text-slate-400 hover:text-emerald-600 px-2 transition" title="Export CSV">📥</button>
+                    </div>
+                </div>
+
+                <!-- STATS CARDS -->
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
+                    <div
+                        class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                        <p class="text-[10px] uppercase font-black text-slate-400 mb-1">Total Revenue</p>
+                        <h3 id="stat-revenue" class="text-lg font-black text-emerald-600 dark:text-emerald-400">$0.00
+                        </h3>
+                    </div>
+                    <div
+                        class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                        <p class="text-[10px] uppercase font-black text-slate-400 mb-1">Repair Income</p>
+                        <h3 id="stat-repair-income" class="text-lg font-black text-indigo-600 dark:text-indigo-400">
+                            $0.00</h3>
+                    </div>
+                    <div
+                        class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                        <p class="text-[10px] uppercase font-black text-slate-400 mb-1">Expenses</p>
+                        <h3 id="stat-expenses" class="text-lg font-black text-rose-500">$0.00</h3>
+                    </div>
+                    <div
+                        class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                        <p class="text-[10px] uppercase font-black text-slate-400 mb-1">Net Profit</p>
+                        <h3 id="stat-profit" class="text-lg font-black text-slate-800 dark:text-white">$0.00</h3>
+                    </div>
+                    <div
+                        class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                        <p class="text-[10px] uppercase font-black text-slate-400 mb-1">Items Sold</p>
+                        <h3 id="stat-items" class="text-lg font-black text-slate-800 dark:text-white">0</h3>
+                    </div>
+                    <div
+                        class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                        <p class="text-[10px] uppercase font-black text-slate-400 mb-1">Low Stock</p>
+                        <h3 id="stat-low-stock" class="text-lg font-black text-amber-500">0</h3>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+                    <!-- MAIN CHART -->
+                    <div
+                        class="lg:col-span-2 bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 no-print">
+                        <h3 class="text-xs font-black text-slate-400 uppercase mb-4">Revenue Trend (7 Days)</h3>
+                        <div id="chart-container" style="height: 250px; position: relative; width: 100%;">
+                            <canvas id="revenueTrendChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- TOP SELLING -->
+                    <div
+                        class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 no-print overflow-hidden">
+                        <h3 class="text-xs font-black text-indigo-500 uppercase mb-4">🏆 Top Selling</h3>
+                        <div id="top-selling-list" class="space-y-4">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RECENT ACTIVITY FEED -->
+                <div
+                    class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 mb-8 no-print overflow-hidden">
+                    <h3 class="text-xs font-black text-slate-400 uppercase mb-4 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        Live Activity Feed
+                    </h3>
+                    <div id="activity-feed" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                    <!-- RESTOCK NEEDED -->
+                    <div
+                        class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden no-print">
+                        <div class="p-4 border-b border-slate-100 dark:border-slate-700 bg-rose-50 dark:bg-rose-900/10">
+                            <h3 class="text-xs font-black text-rose-600 dark:text-rose-400 uppercase">⚠️ Low Stock
+                                Alerts</h3>
+                        </div>
+                        <div class="overflow-x-auto max-h-[400px] overflow-y-auto">
+                            <table class="w-full text-left responsive-table">
+                                <thead class="sticky top-0 bg-white dark:bg-slate-800 z-10">
+                                    <tr class="bg-rose-50/50 dark:bg-rose-900/10">
+                                        <!-- Header content if any specific styles needed -->
+                                    </tr>
+                                </thead>
+                                <tbody id="low-stock-list" class="divide-y divide-slate-100 dark:divide-slate-700">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- RECENT TRANSACTIONS / REPORT -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden"
+                        id="recent-transactions-section">
+                        <div
+                            class="p-4 border-b border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/50 flex justify-between items-center">
+                            <h3 class="text-xs font-black text-slate-500 dark:text-slate-300 uppercase">Recent
+                                Transactions</h3>
+                        </div>
+                        <div class="overflow-x-auto max-h-[400px] overflow-y-auto">
+                            <table class="w-full text-left responsive-table">
+                                <thead
+                                    class="bg-slate-50 dark:bg-slate-700/50 text-slate-400 uppercase text-[10px] font-black border-b dark:border-slate-700 sticky top-0">
+                                    <tr>
+                                        <th class="p-3">Date</th>
+                                        <th class="p-3">Details</th>
+                                        <th class="p-3">Amount</th>
+                                        <th class="p-3 text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sales-history-list" class="divide-y divide-slate-100 dark:divide-slate-700">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- REPORT SUMMARY (Initially Hidden) -->
+                    <div id="report-summary-section"
+                        class="hidden bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+                        <div
+                            class="p-4 border-b border-slate-100 dark:border-slate-700 bg-indigo-50 dark:bg-indigo-900/10 flex justify-between items-center">
+                            <h3 class="text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase">Product & Sale
+                                Summary
+                            </h3>
+                            <button onclick="DashboardManager.closeReport()"
+                                class="text-xs font-bold text-slate-400 hover:text-slate-600 no-print">CLOSE</button>
+                        </div>
+                        <div class="overflow-x-auto max-h-[400px] overflow-y-auto">
+                            <table class="w-full text-left responsive-table">
+                                <thead
+                                    class="bg-slate-50 dark:bg-slate-700/50 text-slate-400 uppercase text-[10px] font-black border-b dark:border-slate-700 sticky top-0">
+                                    <tr>
+                                        <th class="p-4">Product Name</th>
+                                        <th class="p-4 text-center">Qty</th>
+                                        <th class="p-4">Price</th>
+                                        <th class="p-4 text-right">Revenue</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="report-summary-list" class="divide-y divide-slate-100 dark:divide-slate-700">
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- NEW: REPAIR SERVICE DETAILS SECTION -->
+                        <div
+                            class="p-4 border-t border-b border-slate-100 dark:border-slate-700 bg-amber-50 dark:bg-amber-900/10">
+                            <h3 class="text-xs font-black text-amber-600 dark:text-amber-400 uppercase">Repair Service
+                                Details</h3>
+                        </div>
+                        <div class="overflow-x-auto max-h-[300px] overflow-y-auto">
+                            <table class="w-full text-left responsive-table">
+                                <thead
+                                    class="bg-slate-50 dark:bg-slate-700/50 text-slate-400 uppercase text-[10px] font-black border-b dark:border-slate-700">
+                                    <tr>
+                                        <th class="p-3">Device / Problem</th>
+                                        <th class="p-3 text-right">Cost</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="report-repairs-list"
+                                    class="divide-y divide-slate-100 dark:divide-slate-700 text-xs text-slate-600 dark:text-slate-300">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                                <tfoot>
+                                    <tr class="bg-slate-50 dark:bg-slate-700/50 font-black">
+                                        <td colspan="2" class="p-3 text-right uppercase text-[10px] text-slate-400">
+                                            Total Repair Revenue</td>
+                                        <td id="report-repair-total" class="p-3 text-right text-indigo-600">$0.00</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <!-- NEW: EXPENSES BREAKDOWN SECTION -->
+                        <div
+                            class="p-4 border-t border-b border-slate-100 dark:border-slate-700 bg-rose-50 dark:bg-rose-900/10">
+                            <h3 class="text-xs font-black text-rose-600 dark:text-rose-400 uppercase">Business Expenses
+                                Detail</h3>
+                        </div>
+                        <div class="overflow-x-auto max-h-[250px] overflow-y-auto">
+                            <table class="w-full text-left responsive-table">
+                                <thead
+                                    class="bg-slate-50 dark:bg-slate-700/50 text-slate-400 uppercase text-[10px] font-black border-b dark:border-slate-700">
+                                    <tr>
+                                        <th class="p-3">Expense Category / Note</th>
+                                        <th class="p-3 text-right">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="report-expenses-list"
+                                    class="divide-y divide-slate-100 dark:divide-slate-700 text-xs text-slate-600 dark:text-slate-300">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                                <tfoot>
+                                    <tr class="bg-slate-50 dark:bg-slate-700/50 font-black">
+                                        <td class="p-3 text-right uppercase text-[10px] text-slate-400">Total Expenses
+                                        </td>
+                                        <td id="report-expense-total" class="p-3 text-right text-rose-500">$0.00</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <div
+                            class="p-4 bg-slate-100 dark:bg-slate-700 border-t-2 border-slate-900 dark:border-slate-600">
+                            <div class="flex justify-between items-center mb-1 text-slate-500">
+                                <span class="text-[10px] font-black uppercase tracking-wider">Gross Sales Profit</span>
+                                <span id="report-gross-profit" class="text-xs font-bold font-mono">$0.00</span>
+                            </div>
+                            <div
+                                class="flex justify-between items-center mb-1 text-slate-500 border-b border-slate-200 dark:border-slate-600 pb-1">
+                                <span class="text-[10px] font-black uppercase tracking-wider">Net Repair Income</span>
+                                <span id="report-repair-income-summary"
+                                    class="text-xs font-bold font-mono text-indigo-600">$0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center mt-3">
+                                <span
+                                    class="text-xs font-black uppercase text-slate-800 dark:text-white tracking-widest">NET
+                                    BUSINESS PROFIT</span>
+                                <span class="text-2xl font-black text-emerald-600 dark:text-emerald-400"
+                                    id="report-final-profit">$0.00</span>
+                            </div>
+                            <div class="mt-2 text-[9px] text-slate-400 italic text-right">*Total Revenue: <span
+                                    id="report-total-revenue">$0.00</span></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- MODAL: REPAIR TICKET -->
+        <div id="repair-modal"
+            class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+            <div
+                class="bg-white dark:bg-slate-800 p-8 rounded-3xl w-full max-w-2xl shadow-2xl max-h-[90vh] overflow-y-auto">
+                <h2 id="repair-modal-title" class="text-xl font-black mb-6 text-slate-800 dark:text-white">New Repair
+                    Ticket</h2>
+
+                <div class="space-y-6">
+                    <!-- Customer Info -->
+                    <div
+                        class="bg-slate-50 dark:bg-slate-700/50 p-4 rounded-xl border border-slate-100 dark:border-slate-700">
+                        <h3 class="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase mb-3">Customer
+                            Details</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <input type="text" id="r-cust-name" placeholder="Customer Name"
+                                class="w-full bg-white dark:bg-slate-800 dark:text-white border p-3 rounded-lg text-sm dark:border-slate-600">
+                            <input type="text" id="r-cust-phone" placeholder="Phone Number"
+                                class="w-full bg-white dark:bg-slate-800 dark:text-white border p-3 rounded-lg text-sm dark:border-slate-600">
+                        </div>
+                    </div>
+
+                    <!-- Device Info -->
+                    <div
+                        class="bg-slate-50 dark:bg-slate-700/50 p-4 rounded-xl border border-slate-100 dark:border-slate-700">
+                        <h3 class="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase mb-3">Device &
+                            Problem</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                            <input type="text" id="r-device-model" placeholder="Mobile Model (e.g. iPhone X)"
+                                class="w-full bg-white dark:bg-slate-800 dark:text-white border p-3 rounded-lg text-sm dark:border-slate-600">
+                            <input type="text" id="r-device-pass" placeholder="Password/Pattern (Optional)"
+                                class="w-full bg-white dark:bg-slate-800 dark:text-white border p-3 rounded-lg text-sm dark:border-slate-600">
+                        </div>
+                        <textarea id="r-problem" placeholder="Problem Description (e.g. Broken Screen, Battery Issue)"
+                            rows="3"
+                            class="w-full bg-white dark:bg-slate-800 dark:text-white border p-3 rounded-lg text-sm dark:border-slate-600"></textarea>
+                    </div>
+
+                    <!-- Status & Cost -->
+                    <div
+                        class="bg-slate-50 dark:bg-slate-700/50 p-4 rounded-xl border border-slate-100 dark:border-slate-700">
+                        <h3 class="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase mb-3">Service
+                            Details</h3>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                            <div class="flex flex-col">
+                                <label class="text-[10px] text-slate-400 font-bold uppercase mb-1">Status</label>
+                                <select id="r-status"
+                                    class="w-full bg-white dark:bg-slate-800 dark:text-white border p-3 rounded-lg text-sm dark:border-slate-600">
+                                    <option value="Pending">Pending</option>
+                                    <option value="In Progress">In Progress</option>
+                                    <option value="Fixed">Fixed</option>
+                                    <option value="Delivered">Delivered</option>
+                                    <option value="Cancelled">Cancelled</option>
+                                </select>
+                            </div>
+                            <div class="flex flex-col">
+                                <label class="text-[10px] text-slate-400 font-bold uppercase mb-1">Est. Cost</label>
+                                <input type="number" id="r-cost" placeholder="0.00"
+                                    class="w-full bg-white dark:bg-slate-800 dark:text-white border p-3 rounded-lg text-sm font-bold text-indigo-600 dark:border-slate-600">
+                            </div>
+                            <div class="flex flex-col">
+                                <label class="text-[10px] text-slate-400 font-bold uppercase mb-1">Final Price</label>
+                                <input type="number" id="r-final-cost" placeholder="0.00"
+                                    class="w-full bg-white dark:bg-slate-800 dark:text-white border p-3 rounded-lg text-sm font-bold text-emerald-600 dark:border-slate-600">
+                            </div>
+                            <div class="flex flex-col">
+                                <label class="text-[10px] text-slate-400 font-bold uppercase mb-1">Delivery Date</label>
+                                <input type="date" id="r-delivery-date"
+                                    class="w-full bg-white dark:bg-slate-800 dark:text-white border p-3 rounded-lg text-sm dark:border-slate-600">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3 mt-4">
+                        <button id="repair-modal-submit" onclick="RepairManager.saveTicket()"
+                            class="flex-1 bg-indigo-600 text-white py-3 rounded-xl font-bold transition hover:bg-indigo-700">SAVE
+                            TICKET</button>
+                        <button onclick="window.closeModal('repair-modal')"
+                            class="flex-1 bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300 py-3 rounded-xl font-bold">CANCEL</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: ADD EXPENSE -->
+        <div id="expense-modal"
+            class="hidden fixed inset-0 bg-slate-900/60 z-[100] flex items-center justify-center p-4">
+            <div
+                class="bg-white dark:bg-slate-800 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl transition-all scale-100">
+                <div class="bg-indigo-600 p-6 text-white text-center">
+                    <h2 class="text-xl font-black uppercase tracking-tight">Record Expense</h2>
+                    <p class="text-indigo-200 text-[10px] font-bold uppercase mt-1">Daily Shop Costs</p>
+                </div>
+                <div class="p-6 space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Date</label>
+                            <input type="date" id="e-date"
+                                class="w-full bg-slate-50 dark:bg-slate-700 dark:text-white border-2 border-slate-100 dark:border-slate-600 p-3 rounded-xl font-bold outline-none focus:border-indigo-500 transition-all text-sm">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Category</label>
+                            <select id="e-category"
+                                class="w-full bg-slate-50 dark:bg-slate-700 dark:text-white border-2 border-slate-100 dark:border-slate-600 p-3 rounded-xl font-bold outline-none focus:border-indigo-500 transition-all text-sm">
+                                <option value="Rent">Rent</option>
+                                <option value="Electricity">Electricity</option>
+                                <option value="Internet">Internet</option>
+                                <option value="Parts">Repair Parts</option>
+                                <option value="Salary">Staff Salary</option>
+                                <option value="Refreshment">Refreshment</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Description /
+                            Note</label>
+                        <input type="text" id="e-note" placeholder="What was this for?"
+                            class="w-full bg-slate-50 dark:bg-slate-700 dark:text-white border-2 border-slate-100 dark:border-slate-600 p-3 rounded-xl font-bold outline-none focus:border-indigo-500 transition-all text-sm">
+                    </div>
+
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Amount Paid</label>
+                        <input type="number" id="e-amount" placeholder="0.00"
+                            class="w-full bg-slate-50 dark:bg-slate-700 dark:text-white border-2 border-slate-100 dark:border-slate-600 p-3 rounded-xl font-black outline-none focus:border-indigo-500 transition-all text-lg text-indigo-600 dark:text-indigo-400">
+                    </div>
+
+                    <div class="flex gap-3 pt-2">
+                        <button onclick="window.closeModal('expense-modal')"
+                            class="flex-1 bg-slate-100 dark:bg-slate-700 dark:text-white py-4 rounded-xl font-bold hover:bg-slate-200 transition">CANCEL</button>
+                        <button onclick="ExpenseManager.saveExpense()"
+                            class="flex-1 bg-indigo-600 text-white py-4 rounded-xl font-black shadow-lg shadow-indigo-200 dark:shadow-none hover:bg-indigo-700 transition">SAVE</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: ADD PRODUCT (UPDATED WITH COST FIELD) -->
+        <div id="product-modal"
+            class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-slate-800 p-8 rounded-3xl w-full max-w-md shadow-2xl">
+                <h2 id="product-modal-title" class="text-xl font-black mb-6 text-slate-800 dark:text-white">Product
+                    Registration
+                </h2>
+                <div class="space-y-4">
+                    <input type="text" id="p-name" placeholder="Item Name"
+                        class="w-full bg-slate-50 dark:bg-slate-700 dark:text-white border p-3 rounded-xl dark:border-slate-600">
+                    <div class="grid grid-cols-2 gap-3">
+                        <input type="text" id="p-barcode" placeholder="Barcode ID"
+                            class="w-full bg-slate-50 dark:bg-slate-700 dark:text-white border p-3 rounded-xl font-mono text-sm dark:border-slate-600">
+                        <div class="relative">
+                            <input list="category-list" id="p-category" placeholder="Category"
+                                class="w-full bg-slate-50 dark:bg-slate-700 dark:text-white border p-3 rounded-xl text-sm dark:border-slate-600">
+                            <datalist id="category-list">
+                                <option value="Mobile Phones">
+                                <option value="Accessories">
+                                <option value="Cables">
+                                <option value="Chargers">
+                                <option value="Repair Parts">
+                            </datalist>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-3">
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-400 uppercase">Cost
+                                (Buy)</label>
+                            <input type="number" id="p-cost" placeholder="0.00"
+                                class="w-full bg-slate-50 dark:bg-slate-700 border p-3 rounded-xl text-rose-600 font-bold dark:border-slate-600">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-400 uppercase">Price
+                                (Sell)</label>
+                            <input type="number" id="p-price" placeholder="0.00"
+                                class="w-full bg-slate-50 dark:bg-slate-700 border p-3 rounded-xl text-emerald-600 font-bold dark:border-slate-600">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-400 uppercase">Stock</label>
+                            <input type="number" id="p-stock" placeholder="0"
+                                class="w-full bg-slate-50 dark:bg-slate-700 dark:text-white border p-3 rounded-xl dark:border-slate-600">
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3 pt-4">
+                        <button id="product-modal-submit" onclick="InventoryManager.saveProduct()"
+                            class="flex-1 bg-indigo-600 text-white py-3 rounded-xl font-bold transition hover:bg-indigo-700">SAVE</button>
+                        <button onclick="closeModal('product-modal')"
+                            class="flex-1 bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300 py-3 rounded-xl font-bold">CANCEL</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: BUY DEVICE (USED) -->
+        <div id="buy-device-modal"
+            class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+            <div
+                class="bg-white dark:bg-slate-800 p-8 rounded-3xl w-full max-w-2xl shadow-2xl h-[90vh] overflow-y-auto">
+                <h2 id="used-modal-title" class="text-xl font-black mb-6 text-slate-800 dark:text-white">Buy Used Device
+                </h2>
+
+                <div class="space-y-6">
+                    <!-- SECTION 1: CUSTOMER INFO -->
+                    <div
+                        class="bg-slate-50 dark:bg-slate-700/50 p-4 rounded-xl border border-slate-100 dark:border-slate-700">
+                        <h3 class="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase mb-3">
+                            Customer
+                            (Source)</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <input type="text" id="u-cust-name" placeholder="Customer Name"
+                                class="w-full bg-white dark:bg-slate-800 dark:text-white border p-3 rounded-lg text-sm dark:border-slate-600">
+                            <input type="text" id="u-cust-cnic" placeholder="CNIC / ID Number"
+                                class="w-full bg-white dark:bg-slate-800 dark:text-white border p-3 rounded-lg text-sm dark:border-slate-600">
+                            <input type="text" id="u-cust-phone" placeholder="Phone Number"
+                                class="w-full bg-white dark:bg-slate-800 dark:text-white border p-3 rounded-lg text-sm dark:border-slate-600">
+                            <input type="text" id="u-cust-address" placeholder="Address (Optional)"
+                                class="w-full bg-white dark:bg-slate-800 dark:text-white border p-3 rounded-lg text-sm dark:border-slate-600">
+                        </div>
+                    </div>
+
+                    <!-- SECTION 2: DEVICE INFO -->
+                    <div
+                        class="bg-slate-50 dark:bg-slate-700/50 p-4 rounded-xl border border-slate-100 dark:border-slate-700">
+                        <h3 class="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase mb-3">
+                            Device Details
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <input type="text" id="u-company" placeholder="Company (e.g. Samsung)"
+                                class="w-full bg-white dark:bg-slate-800 dark:text-white border p-3 rounded-lg text-sm dark:border-slate-600">
+                            <input type="text" id="u-model" placeholder="Model (e.g. S21 Ultra)"
+                                class="w-full bg-white dark:bg-slate-800 dark:text-white border p-3 rounded-lg text-sm dark:border-slate-600">
+
+                            <input type="text" id="u-color" placeholder="Color"
+                                class="w-full bg-white dark:bg-slate-800 dark:text-white border p-3 rounded-lg text-sm dark:border-slate-600">
+                            <select id="u-condition"
+                                class="w-full bg-white dark:bg-slate-800 dark:text-white border p-3 rounded-lg text-sm dark:border-slate-600">
+                                <option value="A">Grade A (Like New)</option>
+                                <option value="B">Grade B (Good)</option>
+                                <option value="C">Grade C (Rough/Repair)</option>
+                            </select>
+
+                            <input type="text" id="u-imei" placeholder="IMEI 1 / Serial"
+                                class="w-full bg-white dark:bg-slate-800 dark:text-white border p-3 rounded-lg text-sm font-mono dark:border-slate-600">
+                            <input type="text" id="u-imei2" placeholder="IMEI 2 (Optional)"
+                                class="w-full bg-white dark:bg-slate-800 dark:text-white border p-3 rounded-lg text-sm font-mono dark:border-slate-600">
+
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-400 mb-1 block">Warranty</label>
+                                <select id="u-warranty"
+                                    class="w-full bg-white dark:bg-slate-800 dark:text-white border p-3 rounded-lg text-sm dark:border-slate-600">
+                                    <option value="No Warranty">No Warranty</option>
+                                    <option value="24h Check">24h Check</option>
+                                    <option value="3 Days Check">3 Days Check</option>
+                                    <option value="7 Days Check">7 Days Check</option>
+                                    <option value="Official Warranty">Official Warranty</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 3: FINANCIALS -->
+                    <div
+                        class="bg-slate-50 dark:bg-slate-700/50 p-4 rounded-xl border border-slate-100 dark:border-slate-700">
+                        <h3 class="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase mb-3">
+                            Financials
+                        </h3>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-400 uppercase">Purchase
+                                    Price
+                                    (Cost)</label>
+                                <input type="number" id="u-cost" placeholder="0.00"
+                                    class="w-full bg-white dark:bg-slate-800 border p-3 rounded-lg text-rose-600 font-bold dark:border-slate-600">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-400 uppercase">Selling
+                                    Price</label>
+                                <input type="number" id="u-price" placeholder="0.00"
+                                    class="w-full bg-white dark:bg-slate-800 border p-3 rounded-lg text-emerald-600 font-bold dark:border-slate-600">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3 pt-4">
+                        <button id="used-modal-submit" onclick="UsedDeviceManager.saveUsedDevice()"
+                            class="flex-1 bg-indigo-600 text-white py-3 rounded-xl font-bold transition hover:bg-indigo-700">CONFIRM
+                            PURCHASE</button>
+                        <button onclick="closeModal('buy-device-modal')"
+                            class="flex-1 bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300 py-3 rounded-xl font-bold">CANCEL</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: VIEW DEVICE DETAILS -->
+        <div id="view-device-modal"
+            class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-slate-800 p-8 rounded-3xl w-full max-w-lg shadow-2xl">
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <h2 class="text-xl font-black text-slate-800 dark:text-white" id="v-model">iPhone 12</h2>
+                        <span id="v-status"
+                            class="px-2 py-0.5 rounded text-[10px] uppercase font-black bg-indigo-100 text-indigo-600">In
+                            Stock</span>
+                    </div>
+                    <button onclick="closeModal('view-device-modal')"
+                        class="text-slate-400 hover:text-rose-500 transition text-2xl leading-none">&times;</button>
+                </div>
+
+                <div class="space-y-6">
+                    <!-- DEVICE SPECS -->
+                    <div
+                        class="bg-slate-50 dark:bg-slate-700/50 p-4 rounded-xl border border-slate-100 dark:border-slate-700">
+                        <h3 class="text-xs font-bold text-slate-400 uppercase mb-3">Device Specs</h3>
+                        <div class="grid grid-cols-2 gap-4 text-sm">
+                            <div>
+                                <p class="text-[10px] text-slate-500">Company / Model</p>
+                                <p class="font-bold dark:text-white"><span id="v-company"></span> <span
+                                        id="v-model-detail"></span></p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-slate-500">Color</p>
+                                <p class="font-bold dark:text-white" id="v-color">...</p>
+                            </div>
+
+                            <div>
+                                <p class="text-[10px] text-slate-500">IMEI 1</p>
+                                <p class="font-mono font-bold dark:text-white text-xs" id="v-imei">...</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-slate-500">IMEI 2</p>
+                                <p class="font-mono font-bold dark:text-white text-xs" id="v-imei2">...</p>
+                            </div>
+
+                            <div>
+                                <p class="text-[10px] text-slate-500">Condition</p>
+                                <p class="font-bold dark:text-white" id="v-condition">...</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-slate-500">Warranty</p>
+                                <p class="font-bold dark:text-white" id="v-warranty">...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SOURCE INFO -->
+                    <div
+                        class="bg-slate-50 dark:bg-slate-700/50 p-4 rounded-xl border border-slate-100 dark:border-slate-700">
+                        <h3 class="text-xs font-bold text-slate-400 uppercase mb-3">Source (Purchase Info)</h3>
+                        <div class="grid grid-cols-2 gap-4 text-sm">
+                            <div>
+                                <p class="text-[10px] text-slate-500">Customer Name</p>
+                                <p class="font-bold dark:text-white" id="v-cust-name">...</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-slate-500">Phone</p>
+                                <p class="font-bold dark:text-white" id="v-cust-phone">...</p>
+                            </div>
+                            <div class="col-span-2">
+                                <p class="text-[10px] text-slate-500">CNIC / ID</p>
+                                <p class="font-mono font-bold dark:text-white" id="v-cust-cnic">...</p>
+                            </div>
+                            <div class="col-span-2">
+                                <p class="text-[10px] text-slate-500">Address</p>
+                                <p class="font-bold dark:text-white truncate" id="v-cust-address">...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    </div> <!-- END OF APP SCREEN -->
+
+    <!-- MODAL: RECEIPT -->
+    <div id="receipt-modal" class="hidden fixed inset-0 bg-slate-900/60 z-[100] flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 p-8 rounded-xl w-full max-w-sm text-center shadow-2xl">
+            <img src="Zeeshan Khan Brother-logo-transparent.png" alt="Logo" class="logo-receipt mx-auto">
+            <h2 class="text-xl font-black mb-1 dark:text-white uppercase">Zeeshan Khan & Brother</h2>
+            <p class="text-[9px] font-bold text-slate-500 dark:text-slate-400 tracking-wider uppercase">Mobile & Laptop
+                Center</p>
+            <p class="text-[9px] text-slate-400 dark:text-slate-500 mt-1">📍 Totalai Near Hospital</p>
+            <p class="text-[9px] text-slate-400 dark:text-slate-500 mb-4">📞 +92 344 400 7242</p>
+            <div id="r-items"
+                class="text-left text-xs space-y-2 py-4 border-y border-dashed dark:border-slate-600 my-4 dark:text-slate-300">
+            </div>
+            <div class="text-[10px] text-slate-400 mb-4 text-left font-mono" id="r-date"></div>
+            <div class="flex justify-between font-black text-xl mb-2 dark:text-white">
+                <span>TOTAL</span>
+                <span id="r-total"></span>
+            </div>
+            <p class="text-[9px] text-slate-400 italic mb-4">Thank you for choosing us! 🙏</p>
+
+            <div class="mb-6 no-print text-left">
+                <label class="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Customer WhatsApp
+                    Number</label>
+                <input type="text" id="r-phone" placeholder="+92..."
+                    class="w-full bg-slate-50 dark:bg-slate-700 dark:text-white border-2 border-slate-100 dark:border-slate-600 p-3 rounded-xl font-bold outline-none focus:border-emerald-500 transition-all text-sm">
+            </div>
+            <div class="no-print space-y-2">
+                <button
+                    onclick="window.print(); setTimeout(() => document.body.classList.remove('printing-receipt'), 1000);"
+                    class="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold">PRINT</button>
+                <button onclick="POSManager.sendWhatsAppReceipt()"
+                    class="w-full bg-emerald-500 text-white py-3 rounded-xl font-bold flex items-center justify-center gap-2"><span>📱
+                        SHARE VIA WHATSAPP</span></button>
+                <button onclick="location.reload()"
+                    class="w-full bg-slate-100 dark:bg-slate-700 dark:text-white py-3 rounded-xl font-bold">NEW
+                    SALE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: REPAIR RECEIPT (TOKEN) -->
+    <div id="repair-receipt-modal"
+        class="hidden fixed inset-0 bg-slate-900/60 z-[100] flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 p-8 rounded-xl w-full max-w-sm text-center shadow-2xl">
+            <img src="Zeeshan Khan Brother-logo-transparent.png" alt="Logo" class="logo-receipt mx-auto">
+            <h2 class="text-xl font-black mb-1 dark:text-white uppercase text-indigo-600">Zeeshan Khan & Brother</h2>
+            <p class="text-[9px] font-bold text-slate-500 dark:text-slate-400 tracking-wider uppercase">Mobile & Laptop
+                Center</p>
+            <p class="text-[9px] text-slate-400 dark:text-slate-500 mt-1">📍 Totalai Near Hospital</p>
+            <p class="text-[9px] text-slate-400 dark:text-slate-500 mb-3">📞 +92 344 400 7242</p>
+            <div class="bg-indigo-600 text-white text-[10px] font-black py-1 px-4 inline-block rounded-full mb-4">REPAIR
+                TOKEN</div>
+            <div
+                class="text-left text-sm space-y-4 py-4 border-y border-dashed dark:border-slate-600 my-4 dark:text-slate-300">
+                <div class="flex justify-between"><span class="text-slate-400 font-bold uppercase text-[10px]">Ticket
+                        ID</span><span id="rep-id" class="font-mono font-bold"></span></div>
+                <div class="flex justify-between"><span
+                        class="text-slate-400 font-bold uppercase text-[10px]">Customer</span><span id="rep-cust"
+                        class="font-bold"></span></div>
+                <div class="flex justify-between"><span
+                        class="text-slate-400 font-bold uppercase text-[10px]">Phone</span><span id="rep-phone"
+                        class="font-mono"></span></div>
+                <div class="border-t border-dashed dark:border-slate-700 pt-3">
+                    <p class="text-slate-400 font-bold uppercase text-[10px] mb-1">Device & Problem</p>
+                    <p id="rep-device" class="font-bold text-indigo-600 dark:text-indigo-400"></p>
+                    <p id="rep-problem" class="text-xs text-slate-500 italic mt-1"></p>
+                </div>
+                <div class="flex justify-between items-center bg-slate-50 dark:bg-slate-700/50 p-2 rounded-lg">
+                    <span class="text-slate-400 font-bold uppercase text-[10px]">Estimated Cost</span>
+                    <span id="rep-cost" class="text-lg font-black text-slate-800 dark:text-white"></span>
+                </div>
+            </div>
+            <p class="text-[10px] text-slate-400 mb-2 font-bold uppercase">Estimated Delivery: <span id="rep-delivery"
+                    class="text-slate-800 dark:text-white"></span></p>
+            <p class="text-[9px] text-slate-400 italic mb-6">Thank you for trusting us with your repair! 🙏</p>
+            <div class="no-print space-y-2">
+                <button
+                    onclick="window.print(); setTimeout(() => document.body.classList.remove('printing-repair'), 1000);"
+                    class="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold">PRINT TOKEN</button>
+                <button onclick="RepairManager.sendWhatsAppToken()"
+                    class="w-full bg-emerald-500 text-white py-3 rounded-xl font-bold flex items-center justify-center gap-2"><span>📱
+                        SEND TO WHATSAPP</span></button>
+                <button onclick="window.location.reload()"
+                    class="w-full bg-slate-100 dark:bg-slate-700 dark:text-white py-3 rounded-xl font-bold">CLOSE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container"></div>
+
+    <!-- HIDDEN LABEL PRINT CONTAINER -->
+    <div id="label-print-container" class="hidden">
+        <div class="label-box text-center">
+            <img src="Zeeshan Khan Brother-logo-transparent.png" alt="Logo" class="mx-auto h-6 mb-1">
+            <h3 class="text-[8px] font-black uppercase leading-tight">Zeeshan Khan & Brother</h3>
+            <p class="text-[6px] text-slate-500 mb-2">📍 Totalai Near Hospital</p>
+            <h2 id="l-name" class="label-name font-bold text-[10px] truncate">Product Name</h2>
+            <div class="flex justify-center my-1">
+                <svg id="l-barcode"></svg>
+            </div>
+            <p id="l-price" class="label-price text-lg font-black">Rs. 0.00</p>
+            <p class="text-[6px] italic mt-1">Thank you for choosing us! 🙏</p>
+        </div>
+    </div>
+
+
+    <!-- MOBILE NAVIGATION (FIXED BOTTOM) -->
+    <div
+        class="md:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 p-2 z-50 flex justify-around items-center no-print">
+        <button onclick="switchTab('inventory')" id="mob-btn-inventory"
+            class="tab-btn flex flex-col items-center gap-1 text-slate-500 dark:text-slate-400">
+            <span class="text-lg">📦</span>
+            <span class="text-[10px] font-black uppercase">Stock</span>
+        </button>
+        <button onclick="switchTab('pos')" id="mob-btn-pos"
+            class="tab-btn flex flex-col items-center gap-1 text-slate-500 dark:text-slate-400">
+            <span class="text-lg">🛒</span>
+            <span class="text-[10px] font-black uppercase">Sell</span>
+        </button>
+        <button onclick="switchTab('used-entries')" id="mob-btn-used-entries"
+            class="tab-btn flex flex-col items-center gap-1 text-slate-500 dark:text-slate-400">
+            <span class="text-lg">📱</span>
+            <span class="text-[10px] font-black uppercase">Used</span>
+        </button>
+        <button onclick="switchTab('repair-section')" id="mob-btn-repair-section"
+            class="tab-btn flex flex-col items-center gap-1 text-slate-500 dark:text-slate-400">
+            <span class="text-lg">🔧</span>
+            <span class="text-[10px] font-black uppercase">Repair</span>
+        </button>
+        <button onclick="switchTab('expenses-tab')" id="mob-btn-expenses-tab"
+            class="tab-btn flex flex-col items-center gap-1 text-slate-500 dark:text-slate-400">
+            <span class="text-lg">💸</span>
+            <span class="text-[10px] font-black uppercase">Expenses</span>
+        </button>
+        <button onclick="switchTab('dashboard')" id="mob-btn-dashboard"
+            class="tab-btn flex flex-col items-center gap-1 text-slate-500 dark:text-slate-400">
+            <span class="text-lg">📊</span>
+            <span class="text-[10px] font-black uppercase">Stats</span>
+        </button>
+    </div>
+
+    <script src="app.js?v=5.0"></script>
+</body>
+
+</html>

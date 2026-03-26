@@ -1,0 +1,20 @@
+{
+    "name": "ZK Mobile Inventory Pro",
+    "short_name": "ZK Mobile",
+    "id": "/",
+    "scope": "/",
+    "description": "Professional inventory management for Zeeshan Khan & Brother Mobile & Laptop Center",
+    "start_url": "./index.html",
+    "display": "standalone",
+    "background_color": "#f8fafc",
+    "theme_color": "#4338ca",
+    "orientation": "any",
+    "icons": [
+        {
+            "src": "Zeeshan Khan Brother-logo-transparent.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ]
+}
